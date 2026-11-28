@@ -2,8 +2,10 @@ Functional tests for 'ui' module
 --------------------------------
 
 >>> from datetime import timedelta
+>>> import contextlib
 >>> import functools
 >>> import argparse
+>>> import io
 >>> import os
 >>> import time
 >>> from unittest.mock import patch
@@ -921,6 +923,17 @@ tests      idle i CREATE TABLE persons (firstname text, lastname text, age int,
 ...     lines = f.readlines()
 >>> len(lines)
 4
+
+Nothing is appended to the output file while the screen is paused, nor in
+interactive mode, as data is not refreshed then:
+
+>>> output.unlink()
+>>> with contextlib.redirect_stdout(io.StringIO()):
+...     run_ui(options, [" ", " ", "j", "q"], config=cfg, width=80)
+>>> with output.open() as f:
+...     lines = f.readlines()
+>>> len(lines)  # header, initial refresh and refresh after unpause
+3
 
 >>> _ = postgres.execute("CREATE TABLE t (s text)")
 >>> _ = postgres.execute("INSERT INTO t VALUES ('init')")

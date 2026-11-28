@@ -258,10 +258,10 @@ def main(
 
                     activity_stats = (pg_procs, system_info) if is_local else pg_procs
 
-                if options.output is not None:
-                    custom_asdict = partial(attr.asdict, recurse=True)
-                    with open(options.output, "a") as f:
-                        utils.csv_write(f, map(custom_asdict, pg_procs.items))
+                    if options.output is not None:
+                        custom_asdict = partial(attr.asdict, recurse=True)
+                        with open(options.output, "a") as f:
+                            utils.csv_write(f, map(custom_asdict, pg_procs.items))
 
                 views.screen(
                     term,
