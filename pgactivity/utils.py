@@ -256,8 +256,9 @@ def csv_write(
     "...-...-...T...Z";"25392";"4567";"pgbench";"pgbench";"postgres";"local";"N/A";"N/A";"N/A";"N/A";"0";"N";"N/A";"active";"BEGIN;"
     """
 
-    def clean_str_csv(s: str) -> str:
-        return clean_str(s).replace('"', '\\"')
+    def quote(value: object) -> str:
+        # RFC 4180: a double quote inside a quoted field is doubled.
+        return '"{}"'.format(str(value).replace('"', '""'))
 
     if fobj.tell() == 0:
         # First line then write CSV header
@@ -306,27 +307,30 @@ def csv_write(
         wait = yn_na(p.get("wait"))
         io_wait = yn_na(p.get("io_wait"))
         state = p.get("state", "N/A")
-        query = clean_str_csv(p.get("query", "N/A"))
+        query = clean_str(p.get("query", "N/A"))
         fobj.write(
             delimiter.join(
-                [
-                    f'"{dt}"',
-                    f'"{pid}"',
-                    f'"{xmin}"',
-                    f'"{database}"',
-                    f'"{appname}"',
-                    f'"{user}"',
-                    f'"{client}"',
-                    f'"{cpu}"',
-                    f'"{mem}"',
-                    f'"{read}"',
-                    f'"{write}"',
-                    f'"{duration}"',
-                    f'"{wait}"',
-                    f'"{io_wait}"',
-                    f'"{state}"',
-                    f'"{query}"',
-                ]
+                map(
+                    quote,
+                    [
+                        dt,
+                        pid,
+                        xmin,
+                        database,
+                        appname,
+                        user,
+                        client,
+                        cpu,
+                        mem,
+                        read,
+                        write,
+                        duration,
+                        wait,
+                        io_wait,
+                        state,
+                        query,
+                    ],
+                )
             )
             + "\n"
         )
