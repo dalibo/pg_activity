@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from argparse import Namespace
 from functools import partial
-from typing import Any, cast
+from typing import Any, Sequence, cast
 
 import attr
 from blessed import Terminal
@@ -74,6 +74,30 @@ def main(
     key, in_help = None, False
     sys_procs: dict[int, types.SystemProcess] = {}
     pg_procs = types.SelectableProcesses([])
+
+    def query_procs() -> tuple[
+        Sequence[types.BaseProcess], types.IOCounter | None, types.IOCounter | None
+    ]:
+        """Query processes for the current query mode; I/O counters are only
+        returned for local activities.
+        """
+        if ui.query_mode == types.QueryMode.activities:
+            procs = data.pg_get_activities(ui.duration_mode)
+            if is_local:
+                # TODO: Use this logic in waiting and blocking cases.
+                local_procs, io_read, io_write = activities.ps_complete(
+                    cast(list[types.RunningProcess], procs),
+                    sys_procs,
+                    fs_blocksize,
+                )
+                return local_procs, io_read, io_write
+            return procs, None, None
+        if ui.query_mode == types.QueryMode.blocking:
+            return data.pg_get_blocking(ui.duration_mode), None, None
+        elif ui.query_mode == types.QueryMode.waiting:
+            return data.pg_get_waiting(ui.duration_mode), None, None
+        assert False  # help type checking
+
     activity_stats: types.ActivityStats
     activity_stats = (pg_procs, types.SystemInfo.default()) if is_local else pg_procs
 
@@ -227,34 +251,19 @@ def main(
                             load=load,
                         )
 
-                    if ui.query_mode == types.QueryMode.activities:
-                        pg_procs.set_items(data.pg_get_activities(ui.duration_mode))
-                        if is_local:
-                            # TODO: Use this logic in waiting and blocking cases.
-                            local_pg_procs, io_read, io_write = activities.ps_complete(
-                                cast(list[types.RunningProcess], pg_procs.items),
-                                sys_procs,
-                                fs_blocksize,
-                            )
-                            system_info = attr.evolve(
-                                system_info,
-                                io_read=io_read,
-                                io_write=io_write,
-                                max_iops=activities.update_max_iops(
-                                    system_info.max_iops,
-                                    io_read.count,
-                                    io_write.count,
-                                ),
-                            )
-                            pg_procs.set_items(local_pg_procs)
-
-                    else:
-                        if ui.query_mode == types.QueryMode.blocking:
-                            pg_procs.set_items(data.pg_get_blocking(ui.duration_mode))
-                        elif ui.query_mode == types.QueryMode.waiting:
-                            pg_procs.set_items(data.pg_get_waiting(ui.duration_mode))
-                        else:
-                            assert False  # help type checking
+                    new_procs, io_read, io_write = query_procs()
+                    pg_procs.set_items(new_procs)
+                    if io_read is not None and io_write is not None:
+                        system_info = attr.evolve(
+                            system_info,
+                            io_read=io_read,
+                            io_write=io_write,
+                            max_iops=activities.update_max_iops(
+                                system_info.max_iops,
+                                io_read.count,
+                                io_write.count,
+                            ),
+                        )
 
                     activity_stats = (pg_procs, system_info) if is_local else pg_procs
 
@@ -262,6 +271,14 @@ def main(
                         custom_asdict = partial(attr.asdict, recurse=True)
                         with open(options.output, "a") as f:
                             utils.csv_write(f, map(custom_asdict, pg_procs.items))
+
+                elif options.output is not None:
+                    # Keep sampling for the output file while the screen
+                    # displays the frozen snapshot (pause / interactive mode).
+                    sampled_procs, _, _ = query_procs()
+                    custom_asdict = partial(attr.asdict, recurse=True)
+                    with open(options.output, "a") as f:
+                        utils.csv_write(f, map(custom_asdict, sampled_procs))
 
                 views.screen(
                     term,
