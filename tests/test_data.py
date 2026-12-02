@@ -353,9 +353,11 @@ def test_reconnect_restores_session_settings(postgresql):
         user=postgresql.info.user,
         hide_queries_in_logs=True,
     )
+    lost = obj.pg_conn
     lose_connection(postgresql, obj)
 
     reconnected = obj.try_reconnect()
+    lost.close()
 
     assert reconnected is not None
     try:
@@ -387,11 +389,12 @@ def test_reconnect_keeps_password(postgresql, monkeypatch, credentials):
         user=postgresql.info.user,
         **credentials,
     )
-    lose_connection(postgresql, obj)
-
     for _ in range(2):
+        lost = obj.pg_conn
+        lose_connection(postgresql, obj)
         reconnected = obj.try_reconnect()
+        lost.close()
         assert reconnected is not None
         obj = reconnected
         assert obj.pg_conn.info.password == "s3cret"
-        lose_connection(postgresql, obj)
+    obj.pg_conn.close()
