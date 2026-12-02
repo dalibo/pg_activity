@@ -76,9 +76,11 @@ def main(
     sys_procs: dict[int, types.SystemProcess] = {}
     pg_procs = types.SelectableProcesses([])
 
-    def query_procs() -> tuple[
-        Sequence[types.BaseProcess], types.IOCounter | None, types.IOCounter | None
-    ]:
+    def query_procs() -> (
+        tuple[
+            Sequence[types.BaseProcess], types.IOCounter | None, types.IOCounter | None
+        ]
+    ):
         """Query processes for the current query mode; I/O counters are only
         returned for local activities.
         """
