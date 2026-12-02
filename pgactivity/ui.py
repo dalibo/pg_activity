@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import time
 from argparse import Namespace
+from collections.abc import Sequence
 from functools import partial
-from typing import Any, Sequence, cast
+from typing import Any
 
 import attr
 from blessed import Terminal
@@ -86,7 +87,7 @@ def main(
             if is_local:
                 # TODO: Use this logic in waiting and blocking cases.
                 local_procs, io_read, io_write = activities.ps_complete(
-                    cast(list[types.RunningProcess], procs),
+                    procs,
                     sys_procs,
                     fs_blocksize,
                 )
