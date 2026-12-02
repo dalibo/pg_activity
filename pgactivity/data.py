@@ -75,8 +75,6 @@ class Data:
     dsn_parameters: dict[str, str]
     failed_queries: FailedQueriesInfo
     hide_queries_in_logs: bool = False
-    # Not part of dsn_parameters: libpq never reports it.
-    password: str | None = attr.ib(default=None, repr=False)
 
     @staticmethod
     def pg_setup_session(pg_conn: Connection, hide_queries_in_logs: bool) -> None:
@@ -127,13 +125,15 @@ class Data:
             filters=filters,
             dsn_parameters=pg.connection_parameters(pg_conn),
             hide_queries_in_logs=hide_queries_in_logs,
-            password=password or pg.dsn_password(dsn),
         )
 
     def try_reconnect(self) -> Data | None:
         parameters: dict[str, Any] = dict(self.dsn_parameters)
-        if self.password:
-            parameters["password"] = self.password
+        # libpq never reports the password in the connection parameters, but
+        # the lost connection still holds the one it used.
+        password = self.pg_conn.info.password
+        if password:
+            parameters["password"] = password
         try:
             pg_conn = pg.connect(**parameters)
             self.pg_setup_session(pg_conn, self.hide_queries_in_logs)

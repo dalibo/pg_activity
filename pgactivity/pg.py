@@ -67,10 +67,6 @@ try:
     def connection_parameters(conn: Connection) -> dict[str, Any]:
         return conn.info.get_parameters()
 
-    def dsn_password(dsn: str) -> str | None:
-        password = conninfo_to_dict(dsn).get("password")
-        return None if password is None else str(password)
-
     def execute(
         conn: Connection,
         query: str | sql.Composed,
@@ -212,9 +208,6 @@ except ImportError:
     def connection_parameters(conn: Connection) -> dict[str, Any]:
         return conn.info.dsn_parameters  # type: ignore[attr-defined, no-any-return]
 
-    def dsn_password(dsn: str) -> str | None:
-        return psycopg2.extensions.parse_dsn(dsn).get("password")
-
     def execute(
         conn: Connection,
         query: str | sql.Composed,
@@ -291,7 +284,6 @@ __all__ = [
     "connect",
     "connection_parameters",
     "decode",
-    "dsn_password",
     "execute",
     "fetchall",
     "fetchone",

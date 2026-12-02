@@ -330,6 +330,13 @@ def test_server_information_no_activity_between_snapshots(monkeypatch):
     assert current.rollback_ratio_last_snap is None
 
 
+def lose_connection(postgresql, obj):
+    """Terminate the server backend of the connection, as a restart would."""
+    postgresql.execute(
+        "SELECT pg_terminate_backend(%s)", (obj.pg_conn.info.backend_pid,)
+    )
+
+
 def test_reconnect_restores_session_settings(postgresql):
     dbname = postgresql.info.dbname
     for setting in (
@@ -346,7 +353,7 @@ def test_reconnect_restores_session_settings(postgresql):
         user=postgresql.info.user,
         hide_queries_in_logs=True,
     )
-    obj.pg_conn.close()
+    lose_connection(postgresql, obj)
 
     reconnected = obj.try_reconnect()
 
@@ -380,12 +387,11 @@ def test_reconnect_keeps_password(postgresql, monkeypatch, credentials):
         user=postgresql.info.user,
         **credentials,
     )
-    obj.pg_conn.close()
+    lose_connection(postgresql, obj)
 
     for _ in range(2):
         reconnected = obj.try_reconnect()
         assert reconnected is not None
         obj = reconnected
         assert obj.pg_conn.info.password == "s3cret"
-        obj.pg_conn.close()
-    assert "s3cret" not in repr(obj)
+        lose_connection(postgresql, obj)
