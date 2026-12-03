@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import csv
 import functools
 import re
 import sys
@@ -256,33 +257,32 @@ def csv_write(
     "...-...-...T...Z";"25392";"4567";"pgbench";"pgbench";"postgres";"local";"N/A";"N/A";"N/A";"N/A";"0";"N";"N/A";"active";"BEGIN;"
     """
 
-    def clean_str_csv(s: str) -> str:
-        return clean_str(s).replace('"', '\\"')
+    header_writer = csv.writer(fobj, delimiter=delimiter, lineterminator="\n")
+    row_writer = csv.writer(
+        fobj, delimiter=delimiter, quoting=csv.QUOTE_ALL, lineterminator="\n"
+    )
 
     if fobj.tell() == 0:
         # First line then write CSV header
-        fobj.write(
-            delimiter.join(
-                [
-                    "datetimeutc",
-                    "pid",
-                    "xmin",
-                    "database",
-                    "appname",
-                    "user",
-                    "client",
-                    "cpu",
-                    "memory",
-                    "read",
-                    "write",
-                    "duration",
-                    "wait",
-                    "io_wait",
-                    "state",
-                    "query",
-                ]
-            )
-            + "\n"
+        header_writer.writerow(
+            [
+                "datetimeutc",
+                "pid",
+                "xmin",
+                "database",
+                "appname",
+                "user",
+                "client",
+                "cpu",
+                "memory",
+                "read",
+                "write",
+                "duration",
+                "wait",
+                "io_wait",
+                "state",
+                "query",
+            ]
         )
 
     def yn_na(value: bool | None) -> str:
@@ -306,27 +306,25 @@ def csv_write(
         wait = yn_na(p.get("wait"))
         io_wait = yn_na(p.get("io_wait"))
         state = p.get("state", "N/A")
-        query = clean_str_csv(p.get("query", "N/A"))
-        fobj.write(
-            delimiter.join(
-                [
-                    f'"{dt}"',
-                    f'"{pid}"',
-                    f'"{xmin}"',
-                    f'"{database}"',
-                    f'"{appname}"',
-                    f'"{user}"',
-                    f'"{client}"',
-                    f'"{cpu}"',
-                    f'"{mem}"',
-                    f'"{read}"',
-                    f'"{write}"',
-                    f'"{duration}"',
-                    f'"{wait}"',
-                    f'"{io_wait}"',
-                    f'"{state}"',
-                    f'"{query}"',
-                ]
-            )
-            + "\n"
+        query = clean_str(p.get("query", "N/A"))
+        row_writer.writerow(
+            str(value)
+            for value in [
+                dt,
+                pid,
+                xmin,
+                database,
+                appname,
+                user,
+                client,
+                cpu,
+                mem,
+                read,
+                write,
+                duration,
+                wait,
+                io_wait,
+                state,
+                query,
+            ]
         )
