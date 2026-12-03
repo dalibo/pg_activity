@@ -1,0 +1,31 @@
+layout {
+    name "pg_activity"
+    pane size=2 borderless=true {
+        plugin location="zellij:compact-bar"
+    }
+    pane split_direction="vertical" {
+        pane command="nvim"
+        pane split_direction="horizontal" stacked=true {
+            pane name="Install" command="bash" {
+                args "-c" ". .venv/bin/activate; pip install -e ."
+                start_suspended true
+            }
+            pane name="Lint" command="bash" {
+                args "-c" ". .venv/bin/activate; tox -e lint"
+                start_suspended true
+            }
+            pane name="MyPy" command="bash" {
+                args "-c" ". .venv/bin/activate; tox -e mypy"
+                start_suspended true
+            }
+            pane name="PyTest" command="bash" {
+                args "-c" ". .venv/bin/activate; tox -e py-psycopg3"
+                start_suspended true
+            }
+          }
+    }
+    pane name="Shell" command="bash" size=3  borderless=true {
+        args "-c" ". .venv/bin/activate && exec bash"
+    }
+}
+

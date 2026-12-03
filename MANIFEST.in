@@ -13,5 +13,6 @@ include mypy.ini
 include pyproject.toml
 include pytest.ini
 include tox.ini
+include zellij.ktl
 
 prune .github
