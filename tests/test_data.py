@@ -328,3 +328,73 @@ def test_server_information_no_activity_between_snapshots(monkeypatch):
     assert current.size_evolution == 0
     assert current.cache_hit_ratio_last_snap is None
     assert current.rollback_ratio_last_snap is None
+
+
+def lose_connection(postgresql, obj):
+    """Terminate the server backend of the connection, as a restart would."""
+    postgresql.execute(
+        "SELECT pg_terminate_backend(%s)", (obj.pg_conn.info.backend_pid,)
+    )
+
+
+def test_reconnect_restores_session_settings(postgresql):
+    dbname = postgresql.info.dbname
+    for setting in (
+        "log_statement TO 'all'",
+        "log_min_duration_statement TO 0",
+        "intervalstyle TO 'iso_8601'",
+    ):
+        postgresql.execute(f'ALTER DATABASE "{dbname}" SET {setting}')
+    postgresql.commit()
+    obj = Data.pg_connect(
+        host=postgresql.info.host,
+        port=postgresql.info.port,
+        database=dbname,
+        user=postgresql.info.user,
+        hide_queries_in_logs=True,
+    )
+    lost = obj.pg_conn
+    lose_connection(postgresql, obj)
+
+    reconnected = obj.try_reconnect()
+    lost.close()
+
+    assert reconnected is not None
+    try:
+        for name, expected in (
+            ("log_statement", "none"),
+            ("log_min_duration_statement", "-1"),
+            ("intervalstyle", "postgres"),
+        ):
+            row = pg.fetchone(
+                reconnected.pg_conn,
+                "SELECT current_setting(%(name)s) AS value",
+                {"name": name},
+            )
+            assert row["value"] == expected, name
+        reconnected.pg_get_server_information(None)
+    finally:
+        reconnected.pg_conn.close()
+
+
+@pytest.mark.parametrize(
+    "credentials", [{"password": "s3cret"}, {"dsn": "password=s3cret"}]
+)
+def test_reconnect_keeps_password(postgresql, monkeypatch, credentials):
+    monkeypatch.delenv("PGPASSWORD", raising=False)
+    obj = Data.pg_connect(
+        host=postgresql.info.host,
+        port=postgresql.info.port,
+        database=postgresql.info.dbname,
+        user=postgresql.info.user,
+        **credentials,
+    )
+    for _ in range(2):
+        lost = obj.pg_conn
+        lose_connection(postgresql, obj)
+        reconnected = obj.try_reconnect()
+        lost.close()
+        assert reconnected is not None
+        obj = reconnected
+        assert obj.pg_conn.info.password == "s3cret"
+    obj.pg_conn.close()

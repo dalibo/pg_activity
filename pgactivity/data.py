@@ -5,6 +5,7 @@ import logging
 import re
 from argparse import Namespace
 from functools import partial
+from typing import Any
 
 import attr
 import psutil
@@ -73,6 +74,17 @@ class Data:
     filters: Filters
     dsn_parameters: dict[str, str]
     failed_queries: FailedQueriesInfo
+    hide_queries_in_logs: bool = False
+
+    @staticmethod
+    def pg_setup_session(pg_conn: Connection, hide_queries_in_logs: bool) -> None:
+        """Apply the settings every new connection needs."""
+        if hide_queries_in_logs:
+            pg.execute(pg_conn, queries.get("disable_log_min_duration_statement"))
+            pg.execute(pg_conn, queries.get("disable_log_statement"))
+            if pg.server_version(pg_conn) >= 130000:
+                pg.execute(pg_conn, queries.get("disable_log_min_duration_sample"))
+        pg.execute(pg_conn, queries.get("set_postgres_intervalstyle"))
 
     @classmethod
     def pg_connect(
@@ -99,12 +111,7 @@ class Data:
             password=password,
             application_name="pg_activity",
         )
-        if hide_queries_in_logs:
-            pg.execute(pg_conn, queries.get("disable_log_min_duration_statement"))
-            pg.execute(pg_conn, queries.get("disable_log_statement"))
-            if pg.server_version(pg_conn) >= 130000:
-                pg.execute(pg_conn, queries.get("disable_log_min_duration_sample"))
-        pg.execute(pg_conn, queries.get("set_postgres_intervalstyle"))
+        cls.pg_setup_session(pg_conn, hide_queries_in_logs)
         pg_version = pg_get_short_version(pg_get_version(pg_conn))
         server_encoding = pg_conn.info.parameter_status("server_encoding")
         assert server_encoding is not None
@@ -117,11 +124,19 @@ class Data:
             failed_queries=FailedQueriesInfo(),
             filters=filters,
             dsn_parameters=pg.connection_parameters(pg_conn),
+            hide_queries_in_logs=hide_queries_in_logs,
         )
 
     def try_reconnect(self) -> Data | None:
+        parameters: dict[str, Any] = dict(self.dsn_parameters)
+        # libpq never reports the password in the connection parameters, but
+        # the lost connection still holds the one it used.
+        password = self.pg_conn.info.password
+        if password:
+            parameters["password"] = password
         try:
-            pg_conn = pg.connect(**self.dsn_parameters)
+            pg_conn = pg.connect(**parameters)
+            self.pg_setup_session(pg_conn, self.hide_queries_in_logs)
         except (pg.InterfaceError, pg.OperationalError):
             return None
         else:
