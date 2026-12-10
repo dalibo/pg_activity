@@ -26,7 +26,7 @@ WITH dbinfo AS(
         SELECT sum(CASE WHEN state = 'active' THEN 1 ELSE 0 END) AS active_connections,
                sum(CASE WHEN state = 'idle' THEN 1 ELSE 0 END) AS idle,
                sum(CASE WHEN state = 'idle in transaction' THEN 1 ELSE 0 END) AS idle_in_transaction,
-               sum(CASE WHEN state = 'idle in transaction aborted' THEN 1 ELSE 0 END) AS idle_in_transaction_aborted,
+               sum(CASE WHEN state = 'idle in transaction (aborted)' THEN 1 ELSE 0 END) AS idle_in_transaction_aborted,
                count(*) AS total,
                sum(CASE WHEN waiting THEN 1 ELSE 0 END) AS waiting,
                current_setting('max_connections')::int AS max_connections,
