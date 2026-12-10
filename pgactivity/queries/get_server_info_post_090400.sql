@@ -29,7 +29,7 @@ WITH dbinfo AS(
         SELECT count(*) FILTER( WHERE state = 'active') AS active_connections,
                count(*) FILTER( WHERE state = 'idle') AS idle,
                count(*) FILTER( WHERE state = 'idle in transaction') AS idle_in_transaction,
-               count(*) FILTER( WHERE state = 'idle in transaction aborted') AS idle_in_transaction_aborted,
+               count(*) FILTER( WHERE state = 'idle in transaction (aborted)') AS idle_in_transaction_aborted,
                count(*) AS total,
                count(*) FILTER( WHERE waiting) as waiting,
                current_setting('max_connections')::int AS max_connections,
