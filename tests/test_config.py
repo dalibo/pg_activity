@@ -179,3 +179,34 @@ def test_lookup_builtin_profiles(
 ) -> None:
     cfg = Configuration.lookup(profile, user_config_home=tmp_path)
     assert cfg is not None and asdict(cfg) == expected
+
+
+def test_flag_load_disable_hidden_column() -> None:
+    """Disabling a column already hidden by the configuration keeps it hidden."""
+    options: dict[str, Any] = dict.fromkeys(
+        [
+            "appname",
+            "client",
+            "cpu",
+            "database",
+            "mem",
+            "pid",
+            "read",
+            "time",
+            "user",
+            "wait",
+            "write",
+            "xmin",
+        ]
+    )
+    options.update(database=False, user=False, queryid=False)
+    cfg = Configuration(
+        name="test",
+        values=dict(
+            database=UISection(hidden=True),
+            user=UISection(hidden=True),
+            queryid=UISection(hidden=True),
+        ),
+    )
+    flag = Flag.load(cfg, is_local=True, **options)
+    assert flag == Flag.all() & ~(Flag.DATABASE | Flag.USER | Flag.QUERYID)
