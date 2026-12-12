@@ -1,4 +1,10 @@
-from pgactivity import cli
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from pgactivity import cli, pg, types
 
 
 def test_parser() -> None:
@@ -60,3 +66,43 @@ def test_parser_strip_comments() -> None:
     parser = cli.get_parser()
     ns = parser.parse_args(["--strip-comments"])
     assert ns.strip_comments is True
+
+
+@pytest.mark.parametrize("option", ["--output", "--debug-file"])
+def test_file_option_rejects_a_missing_directory(
+    option: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """These paths are opened while the interface runs; reject them before starting."""
+    parser = cli.get_parser()
+    path = tmp_path / "missing" / "file.csv"
+    with pytest.raises(SystemExit) as excinfo:
+        parser.parse_args([option, str(path)])
+    assert excinfo.value.code == 2
+    assert (
+        f"cannot write '{path}': No such file or directory" in capsys.readouterr().err
+    )
+
+
+@pytest.mark.parametrize("option", ["--output", "--debug-file"])
+def test_file_option_rejects_a_directory(
+    option: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    parser = cli.get_parser()
+    with pytest.raises(SystemExit) as excinfo:
+        parser.parse_args([option, str(tmp_path)])
+    assert excinfo.value.code == 2
+    assert f"cannot write '{tmp_path}': Is a directory" in capsys.readouterr().err
+
+
+def test_filters_validate_accepts_a_valid_expression(postgresql) -> None:
+    with pg.connect(postgresql.info.dsn) as conn:
+        types.Filters(dbname="^template[01]$").validate(conn)
+
+
+def test_filters_validate_rejects_an_invalid_expression(postgresql) -> None:
+    """The expression is compiled by the server, the dialect the queries use."""
+    with pg.connect(postgresql.info.dsn) as conn:
+        with pytest.raises(types.InvalidFilterExpression) as excinfo:
+            types.Filters(dbname="[").validate(conn)
+    assert "for filter 'dbname'" in str(excinfo.value)
+    assert "brackets [] not balanced" in str(excinfo.value)
