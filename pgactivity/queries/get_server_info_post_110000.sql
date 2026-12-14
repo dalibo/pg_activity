@@ -26,7 +26,7 @@ WITH dbinfo AS(
         SELECT count(*) FILTER( WHERE backend_type = 'client backend' and state = 'active') AS active_connections,
                count(*) FILTER( WHERE backend_type = 'client backend' and state = 'idle') AS idle,
                count(*) FILTER( WHERE backend_type = 'client backend' and state = 'idle in transaction') AS idle_in_transaction,
-               count(*) FILTER( WHERE backend_type = 'client backend' and state = 'idle in transaction aborted') AS idle_in_transaction_aborted,
+               count(*) FILTER( WHERE backend_type = 'client backend' and state = 'idle in transaction (aborted)') AS idle_in_transaction_aborted,
                count(*) FILTER( WHERE backend_type = 'client backend') AS total,
                count(*) FILTER( WHERE wait_event_type = 'Lock') as waiting,
                current_setting('max_connections')::int AS max_connections,
