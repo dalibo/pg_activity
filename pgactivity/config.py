@@ -160,7 +160,7 @@ class Flag(enum.Flag):
             if opt is True:
                 flag |= value
             elif opt is False:
-                flag ^= value
+                flag &= ~value
         # Remove some if no running against local pg server.
         if not is_local and (flag & cls.CPU):
             flag ^= cls.CPU
