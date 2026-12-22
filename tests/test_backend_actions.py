@@ -7,9 +7,7 @@ from pgactivity import cli, data, pg, types, ui
 
 
 def _make_data(monkeypatch, exc: Exception) -> data.Data:
-    monkeypatch.setattr(
-        pg, "fetchone", MagicMock(side_effect=exc)
-    )
+    monkeypatch.setattr(pg, "fetchone", MagicMock(side_effect=exc))
     return data.Data(
         pg_conn=MagicMock(),
         pg_version="PostgreSQL 16.0",

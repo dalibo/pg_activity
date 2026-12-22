@@ -161,6 +161,7 @@ def main(
                         keys.PROCESS_KILL: ("terminate", "red"),
                     }[key]
                     action_formatter = getattr(term, color)
+
                     def format_pids(target_pids: Sequence[int]) -> str:
                         if len(target_pids) > 1:
                             return f"processes {', '.join(str(p) for p in target_pids)}"
