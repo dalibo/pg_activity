@@ -297,6 +297,16 @@ class Configuration:
         Traceback (most recent call last):
           ...
         pgactivity.config.InvalidOptions: invalid configuration 'bad.ini': invalid option(s) in 'cpu': invalid option(s): x
+        >>> bad = StringIO("[header]\nshow_worker=false")
+        >>> Configuration.parse(bad, "bad.ini")
+        Traceback (most recent call last):
+          ...
+        pgactivity.config.InvalidOptions: invalid configuration 'bad.ini': invalid option(s) in 'header': invalid option(s): show_worker
+        >>> bad = StringIO("[header]\nshow_workers=maybe")
+        >>> Configuration.parse(bad, "bad.ini")
+        Traceback (most recent call last):
+          ...
+        pgactivity.config.InvalidOptions: invalid configuration 'bad.ini': invalid option(s) in 'header': Not a boolean: maybe
         >>> bad = StringIO("[mem]\nwidth=-2")
         >>> Configuration.parse(bad, "bad.ini")
         Traceback (most recent call last):
@@ -327,13 +337,13 @@ class Configuration:
                 if section:
                     raise InvalidSection(p.default_section, name)
                 continue
-            if sname == "header":
-                config[sname] = HeaderSection.from_config_section(section)
-                continue
-            if sname not in known_sections:
+            if sname != "header" and sname not in known_sections:
                 raise InvalidSection(sname, name)
             try:
-                config[sname] = UISection.from_config_section(section)
+                if sname == "header":
+                    config[sname] = HeaderSection.from_config_section(section)
+                else:
+                    config[sname] = UISection.from_config_section(section)
             except ValueError as e:
                 raise InvalidOptions(sname, str(e), name) from None
         return cls(name=name, values=config)
