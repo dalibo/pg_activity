@@ -193,7 +193,11 @@ class Data:
         Cancel a backend
         """
         query = queries.get("do_pg_cancel_backend")
-        ret = pg.fetchone(self.pg_conn, query, {"pid": pid})
+        try:
+            ret = pg.fetchone(self.pg_conn, query, {"pid": pid})
+        except pg.InsufficientPrivilege:
+            logger.info("Insufficient privilege to cancel backend %s.", pid)
+            return False
         return ret["is_stopped"]  # type: ignore[no-any-return]
 
     def pg_terminate_backend(self, pid: int) -> bool:
@@ -204,7 +208,11 @@ class Data:
             query = queries.get("do_pg_terminate_backend")
         else:
             query = queries.get("do_pg_cancel_backend")
-        ret = pg.fetchone(self.pg_conn, query, {"pid": pid})
+        try:
+            ret = pg.fetchone(self.pg_conn, query, {"pid": pid})
+        except pg.InsufficientPrivilege:
+            logger.info("Insufficient privilege to terminate backend %s.", pid)
+            return False
         return ret["is_stopped"]  # type: ignore[no-any-return]
 
     def pg_get_temporary_file(self) -> TempFileInfo | None:
