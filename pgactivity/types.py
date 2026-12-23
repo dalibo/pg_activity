@@ -872,13 +872,16 @@ class LockType(enum.Enum):
 
     relation = enum.auto()
     extend = enum.auto()
+    frozenid = enum.auto()
     page = enum.auto()
     tuple = enum.auto()
     transactionid = enum.auto()
     virtualxid = enum.auto()
+    spectoken = enum.auto()
     object = enum.auto()
     userlock = enum.auto()
     advisory = enum.auto()
+    applytransaction = enum.auto()
 
     def __str__(self) -> str:
         # Custom str(self) for transparent rendering in views.
