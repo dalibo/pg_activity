@@ -161,11 +161,14 @@ def main(
                         keys.PROCESS_KILL: ("terminate", "red"),
                     }[key]
                     action_formatter = getattr(term, color)
+
+                    def format_pids(target_pids: Sequence[int]) -> str:
+                        if len(target_pids) > 1:
+                            return f"processes {', '.join(str(p) for p in target_pids)}"
+                        return f"process {target_pids[0]}"
+
                     pids = pg_procs.selected
-                    if len(pids) > 1:
-                        ptitle = f"processes {', '.join(str(p) for p in pids)}"
-                    else:
-                        ptitle = f"process {pids[0]}"
+                    ptitle = format_pids(pids)
                     with term.location(x=0, y=term.height // 3):
                         print(
                             widgets.boxed(
@@ -179,18 +182,27 @@ def main(
                         )
                         confirm_key = term.inkey(timeout=None)
                     if confirm_key.lower() == "y":
-                        if action == "cancel":
-                            for pid in pids:
-                                data.pg_cancel_backend(pid)
-                            msg_pile.send(
-                                action_formatter(f"{ptitle.capitalize()} cancelled")
+                        action_fn, past = (
+                            (data.pg_cancel_backend, "cancelled")
+                            if action == "cancel"
+                            else (data.pg_terminate_backend, "terminated")
+                        )
+                        succeeded, failed = [], []
+                        for pid in pids:
+                            if action_fn(pid):
+                                succeeded.append(pid)
+                            else:
+                                failed.append(pid)
+                        if succeeded and failed:
+                            msg = (
+                                f"{format_pids(succeeded).capitalize()} {past}; "
+                                f"could not {action} {format_pids(failed)}"
                             )
-                        elif action == "terminate":
-                            for pid in pids:
-                                data.pg_terminate_backend(pid)
-                            msg_pile.send(
-                                action_formatter(f"{ptitle.capitalize()} terminated")
-                            )
+                        elif succeeded:
+                            msg = f"{format_pids(succeeded).capitalize()} {past}"
+                        else:
+                            msg = f"Could not {action} {format_pids(failed)}"
+                        msg_pile.send(action_formatter(msg))
                         pg_procs.reset()
                         ui.end_interactive()
                         if wait_on_actions:
