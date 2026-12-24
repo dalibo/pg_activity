@@ -45,6 +45,22 @@ def configure_logger(debug_file: str | None = None) -> StringIO:
     return memory_string
 
 
+def writable_file(path: str) -> str:
+    """argparse type for an output file: fail at parse time when the path is not writable.
+
+    Both --output and --debug-file are opened while the interface is already running (the CSV
+    one on every refresh), so a bad path used to end as a traceback from inside the UI.
+    """
+    try:
+        with open(path, "a"):
+            pass
+    except OSError as err:
+        raise argparse.ArgumentTypeError(
+            f"cannot write {path!r}: {err.strerror}"
+        ) from err
+    return path
+
+
 def flag(
     p: Any,
     spec: str,
@@ -116,6 +132,7 @@ def get_parser(prog: str | None = None) -> argparse.ArgumentParser:
         dest="output",
         help="Store running queries as CSV.",
         metavar="FILEPATH",
+        type=writable_file,
         default=None,
     )
     flag(group, "--db-size", dest="dbsize", feature="total size of DB")
@@ -168,6 +185,7 @@ def get_parser(prog: str | None = None) -> argparse.ArgumentParser:
         dest="debug_file",
         metavar="DEBUG_FILE",
         help="Enable debug and write it to DEBUG_FILE.",
+        type=writable_file,
         default=None,
     )
     group.add_argument(
@@ -321,6 +339,10 @@ def main() -> None:
         dataobj = data.pg_connect(args, min_duration=args.minduration, filters=filters)
     except OperationalError as e:
         parser.exit(status=1, message=f"could not connect to PostgreSQL: {e}")
+    try:
+        filters.validate(dataobj.pg_conn)
+    except types.InvalidFilterExpression as e:
+        parser.error(str(e))
     hostname = socket.gethostname()
     conninfo = dataobj.pg_conn.info
     host = types.Host(

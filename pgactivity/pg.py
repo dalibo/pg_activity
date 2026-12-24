@@ -20,6 +20,7 @@ try:
     from psycopg.errors import InsufficientPrivilege as InsufficientPrivilege
     from psycopg.errors import InterfaceError as InterfaceError
     from psycopg.errors import InvalidPassword as InvalidPassword
+    from psycopg.errors import InvalidRegularExpression as InvalidRegularExpression
     from psycopg.errors import NotSupportedError
     from psycopg.errors import OperationalError as OperationalError
     from psycopg.errors import ProgrammingError as ProgrammingError
@@ -183,6 +184,7 @@ except ImportError:
     from psycopg2.errors import InsufficientPrivilege as InsufficientPrivilege  # type: ignore[assignment]
     from psycopg2.errors import InterfaceError as InterfaceError  # type: ignore[assignment]
     from psycopg2.errors import InvalidPassword as InvalidPassword  # type: ignore[assignment]
+    from psycopg2.errors import InvalidRegularExpression as InvalidRegularExpression  # type: ignore[assignment]
     from psycopg2.errors import OperationalError as OperationalError  # type: ignore[assignment]
     from psycopg2.errors import ProgrammingError as ProgrammingError  # type: ignore[assignment]
     from psycopg2.errors import QueryCanceled as QueryCanceled  # type: ignore[assignment]
@@ -277,6 +279,7 @@ __all__ = [
     "FeatureNotSupported",
     "InterfaceError",
     "InvalidPassword",
+    "InvalidRegularExpression",
     "InsufficientPrivilege",
     "OperationalError",
     "ProgrammingError",

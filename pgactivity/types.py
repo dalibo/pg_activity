@@ -13,6 +13,7 @@ from attr import validators
 
 from . import colors, compat, pg, utils
 from .config import Configuration, Flag, HeaderSection, UISection
+from .pg import Connection
 
 
 class Pct(float):
@@ -42,6 +43,10 @@ def enum_next(e: E) -> E:
     return e.__class__((e.value % max(e.__class__)) + 1)
 
 
+class InvalidFilterExpression(ValueError):
+    """A filter expression PostgreSQL itself refused to compile."""
+
+
 @attr.s(auto_attribs=True, frozen=True, slots=True)
 class Filters:
     dbname: str | None = None
@@ -63,6 +68,29 @@ class Filters:
                 raise ValueError(f"unknown filter '{fname}'")
             attrs[fname] = regex
         return cls(**attrs)
+
+    def validate(self, conn: Connection) -> None:
+        """Have the server compile every expression, since its dialect is the one used.
+
+        Filters reach the queries as ``datname ~* <pattern>``, so a malformed expression only
+        failed there, as an exception from the first fetch. Reporting it through
+        `InvalidFilterExpression` keeps the message on the command line.
+        """
+        for name in compat.fields_dict(type(self)):
+            pattern = getattr(self, name)
+            if pattern is None:
+                continue
+            try:
+                pg.execute(conn, "SELECT '' ~* %s", (pattern,))
+            except pg.InvalidRegularExpression as err:
+                detail = str(err).strip()
+                # The server's message already names the kind of error.
+                prefix = "invalid regular expression: "
+                if detail.startswith(prefix):
+                    detail = detail[len(prefix) :]
+                raise InvalidFilterExpression(
+                    f"invalid regular expression for filter '{name}': {detail}"
+                ) from err
 
 
 NO_FILTER = Filters()
