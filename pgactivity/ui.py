@@ -101,8 +101,9 @@ def main(
             return data.pg_get_waiting(ui.duration_mode), None, None
         assert False  # help type checking
 
+    system_info = types.SystemInfo.default()
     activity_stats: types.ActivityStats
-    activity_stats = (pg_procs, types.SystemInfo.default()) if is_local else pg_procs
+    activity_stats = (pg_procs, system_info) if is_local else pg_procs
 
     msg_pile = utils.MessagePile(2)
 
@@ -240,11 +241,6 @@ def main(
                         skip_tempfile=not options.tempfiles,
                         skip_walreceiver=not options.walreceiver,
                     )
-                    memory, swap, load = activities.mem_swap_load()
-                    system_info = types.SystemInfo.default(
-                        memory=memory, swap=swap, load=load
-                    )
-
                     if is_local:
                         memory, swap, load = activities.mem_swap_load()
                         system_info = attr.evolve(
@@ -252,6 +248,8 @@ def main(
                             memory=memory,
                             swap=swap,
                             load=load,
+                            io_read=types.IOCounter.default(),
+                            io_write=types.IOCounter.default(),
                         )
 
                     new_procs, io_read, io_write = query_procs()
