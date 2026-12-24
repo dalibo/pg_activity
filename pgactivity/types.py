@@ -86,8 +86,7 @@ class Filters:
                 detail = str(err).strip()
                 # The server's message already names the kind of error.
                 prefix = "invalid regular expression: "
-                if detail.startswith(prefix):
-                    detail = detail[len(prefix) :]
+                detail = detail.removeprefix(prefix)
                 raise InvalidFilterExpression(
                     f"invalid regular expression for filter '{name}': {detail}"
                 ) from err
