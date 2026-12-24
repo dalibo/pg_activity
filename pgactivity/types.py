@@ -867,18 +867,21 @@ class ServerInformation:
 class LockType(enum.Enum):
     """Type of lockable object
 
-    https://www.postgresql.org/docs/current/view-pg-locks.html
+    https://www.postgresql.org/docs/current/monitoring-stats.html#WAIT-EVENT-LOCK-TABLE
     """
 
     relation = enum.auto()
     extend = enum.auto()
+    frozenid = enum.auto()
     page = enum.auto()
     tuple = enum.auto()
     transactionid = enum.auto()
     virtualxid = enum.auto()
+    spectoken = enum.auto()
     object = enum.auto()
     userlock = enum.auto()
     advisory = enum.auto()
+    applytransaction = enum.auto()
 
     def __str__(self) -> str:
         # Custom str(self) for transparent rendering in views.
@@ -888,6 +891,9 @@ class LockType(enum.Enum):
 
 
 def locktype(value: str) -> LockType:
+    if value == "speculative token":
+        # Renamed to "spectoken" in PostgreSQL 13.
+        value = "spectoken"
     try:
         return LockType[value]
     except KeyError as exc:
