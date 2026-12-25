@@ -89,6 +89,28 @@ def test_pg_get_blocking_virtualxid(postgresql, data, execute):
     assert str(blocking.type) == "virtualxid"
 
 
+def test_blocking_lock_conflict(postgresql, data, execute):
+    postgresql.execute("CREATE TABLE t AS (SELECT 'init'::text s)")
+    postgresql.commit()
+    postgresql.execute("SELECT * FROM t")  # AccessShareLock, no conflict
+    execute("INSERT INTO t VALUES ('writer')")
+    execute("CREATE INDEX ON t(s)")
+    blocking = retry(data.pg_get_blocking, msg="could not fetch blocking queries")
+    (waiting,) = data.pg_get_waiting()
+    assert "CREATE INDEX" in waiting.query
+    assert [b.query for b in blocking] == ["INSERT INTO t VALUES ('writer')"]
+
+
+def test_blocking_advisory(postgresql, data, execute):
+    postgresql.execute("SELECT pg_advisory_lock(42)")
+    execute("SELECT pg_advisory_lock(42) AS waiting")
+    (waiting,) = retry(data.pg_get_waiting, msg="could not fetch waiting queries")
+    (blocking,) = data.pg_get_blocking()
+    assert str(blocking.type) == "advisory"
+    assert blocking.pid == postgresql.info.backend_pid
+    postgresql.execute("SELECT pg_advisory_unlock(42)")
+
+
 def test_cancel_backend(postgresql, data):
     postgresql.execute("SELECT pg_sleep(1)")
     (running,) = data.pg_get_activities()
