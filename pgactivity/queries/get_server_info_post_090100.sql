@@ -9,7 +9,7 @@ WITH dbinfo AS(
                COALESCE(SUM(tup_deleted)::BIGINT, 0) AS delete,
                COALESCE(CASE
                    WHEN %(skip_db_size)s THEN %(prev_total_size)s
-                   ELSE SUM(pg_database_size(d.datname))
+                   ELSE SUM(CASE WHEN NOT %(skip_db_size)s THEN pg_database_size(d.datname) END)
                END, 0) AS total_size,
                COALESCE(SUM(sd.blks_read), 0) AS blks_read,
                COALESCE(SUM(sd.blks_hit), 0) AS blks_hit,

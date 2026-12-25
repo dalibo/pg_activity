@@ -398,3 +398,27 @@ def test_reconnect_keeps_password(postgresql, monkeypatch, credentials):
         obj = reconnected
         assert obj.pg_conn.info.password == "s3cret"
     obj.pg_conn.close()
+
+
+def test_server_information_skip_db_size(postgresql, database_factory):
+    """Database sizes are not computed with skip_db_size, even once PostgreSQL uses
+    a generic plan for the prepared query (after 5 executions).
+    """
+    database_factory("noconnect", encoding="utf8")
+    postgresql.execute("REVOKE CONNECT ON DATABASE noconnect FROM PUBLIC")
+    postgresql.execute("CREATE ROLE limited LOGIN")
+    postgresql.commit()
+    obj = Data.pg_connect(
+        host=postgresql.info.host,
+        port=postgresql.info.port,
+        database=postgresql.info.dbname,
+        user="limited",
+    )
+    try:
+        for _ in range(10):
+            info = obj.pg_get_server_information(None, skip_db_size=True)
+            assert info.total_size == 0
+    finally:
+        obj.pg_conn.close()
+        postgresql.execute("DROP ROLE limited")
+        postgresql.commit()
