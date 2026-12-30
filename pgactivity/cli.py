@@ -260,6 +260,13 @@ def get_parser(prog: str | None = None) -> argparse.ArgumentParser:
     flag(group, "--client", dest="client", feature="CLIENT")
     flag(group, "--cpu", dest="cpu", feature="CPU%%")
     flag(group, "--mem", dest="mem", feature="MEM%%")
+    flag(
+        group,
+        "--mem-bytes",
+        dest="mem_bytes",
+        feature="the absolute MEM column (PSS, or RSS when PSS is unavailable)",
+        default=False,
+    )
     flag(group, "--read", dest="read", feature="READ/s")
     flag(group, "--write", dest="write", feature="WRITE/s")
     flag(group, "--time", dest="time", feature="TIME+")

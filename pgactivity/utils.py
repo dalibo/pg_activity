@@ -94,6 +94,26 @@ def clean_str(string: str) -> str:
     return msg
 
 
+def naturalsize(value: int) -> str:
+    """A byte count as a short size, for the process table.
+
+    >>> naturalsize(0)
+    '0B'
+    >>> naturalsize(1536)
+    '1.5K'
+    >>> naturalsize(5 * 1024 * 1024)
+    '5.0M'
+    """
+    size = float(value)
+    for unit in ("B", "K", "M", "G", "T"):
+        if size < 1024 or unit == "T":
+            if unit == "B":
+                return f"{int(size)}B"
+            return f"{size:.1f}{unit}"
+        size /= 1024
+    return f"{int(value)}B"
+
+
 def ellipsis(v: str, width: int) -> str:
     """Shorten a string to specified width with '...' in the middle.
 

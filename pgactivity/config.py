@@ -62,7 +62,7 @@ class Flag(enum.Flag):
     """Column flag.
 
     >>> Flag.names()
-    ['database', 'appname', 'client', 'user', 'cpu', 'mem', 'read', 'write', 'time', 'wait', 'relation', 'type', 'mode', 'iowait', 'pid', 'xmin', 'queryid']
+    ['database', 'appname', 'client', 'user', 'cpu', 'mem', 'read', 'write', 'time', 'wait', 'relation', 'type', 'mode', 'iowait', 'pid', 'xmin', 'queryid', 'membytes']
     >>> Flag.all()  # doctest: +ELLIPSIS
     <Flag...: 131071>
     """
@@ -84,6 +84,7 @@ class Flag(enum.Flag):
     PID = enum.auto()
     XMIN = enum.auto()
     QUERYID = enum.auto()
+    MEMBYTES = enum.auto()
 
     @classmethod
     def names(cls) -> list[str]:
@@ -98,6 +99,8 @@ class Flag(enum.Flag):
         value = cls(0)
         for f in cls:
             value |= f
+        # Absolute memory is opt-in. The percent column stays the default.
+        value &= ~cls.MEMBYTES
         return value
 
     @classmethod
@@ -135,6 +138,7 @@ class Flag(enum.Flag):
         wait: bool | None,
         write: bool | None,
         xmin: bool | None,
+        mem_bytes: bool | None = None,
         **kwargs: Any,
     ) -> Flag:
         """Build a Flag value from command line options."""
@@ -156,16 +160,21 @@ class Flag(enum.Flag):
             (wait, cls.WAIT),
             (write, cls.WRITE),
             (xmin, cls.XMIN),
+            (mem_bytes, cls.MEMBYTES),
         ):
             if opt is True:
                 flag |= value
             elif opt is False:
                 flag &= ~value
+        if mem_bytes is not True:
+            flag &= ~cls.MEMBYTES
         # Remove some if no running against local pg server.
         if not is_local and (flag & cls.CPU):
             flag ^= cls.CPU
         if not is_local and (flag & cls.MEM):
             flag ^= cls.MEM
+        if not is_local and (flag & cls.MEMBYTES):
+            flag ^= cls.MEMBYTES
         if not is_local and (flag & cls.READ):
             flag ^= cls.READ
         if not is_local and (flag & cls.WRITE):
