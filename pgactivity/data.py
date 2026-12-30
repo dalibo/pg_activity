@@ -180,6 +180,15 @@ class Data:
                 "Access denied to the psutil data. System counters are disabled."
             )
             return False
+        except psutil.NoSuchProcess:
+            # For example, the server runs in another PID namespace or /proc is
+            # mounted with hidepid=2.
+            logger.info(
+                "Process %s from %s not found. System counters are disabled.",
+                pid,
+                pid_file,
+            )
+            return False
         except AttributeError:
             # See issue #300
             logger.info(
