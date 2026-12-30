@@ -78,7 +78,7 @@ SELECT
             ELSE datname ~* %(dbname_filter)s
             END
       UNION ALL
-      -- Relation or tuple Lock
+      -- Other locks (relation, tuple, object, advisory...)
       SELECT
             blocking.pid,
             pg_stat_activity.application_name,
@@ -96,12 +96,12 @@ SELECT
             pg_stat_activity.query_id
         FROM
             pg_locks AS blocking
-            JOIN pg_locks AS blocked ON (blocking.database = blocked.database AND blocking.relation = blocked.relation AND blocking.locktype = blocked.locktype)
+            JOIN pg_locks AS blocked ON (blocking.database = blocked.database AND blocking.locktype = blocked.locktype AND (blocking.relation, blocking.classid, blocking.objid, blocking.objsubid) IS NOT DISTINCT FROM (blocked.relation, blocked.classid, blocked.objid, blocked.objsubid))
             JOIN pg_stat_activity ON (blocking.pid = pg_stat_activity.pid)
        WHERE
             blocking.granted
         AND NOT blocked.granted
-        AND blocked.relation IS NOT NULL
+        AND blocking.pid = ANY (pg_blocking_pids(blocked.pid))
         AND CASE WHEN {min_duration} = 0
                 THEN true
                 ELSE extract(epoch from now() - {duration_column}) > %(min_duration)s
