@@ -4,6 +4,7 @@ import time
 from datetime import timedelta
 
 import attr
+import psutil
 import psycopg
 import pytest
 from psycopg.errors import WrongObjectType
@@ -40,6 +41,14 @@ def test_pg_is_local(postgresql, data):
 
 def test_pg_is_local_access(postgresql, data):
     assert data.pg_is_local_access()
+
+
+def test_pg_is_local_access_no_such_process(data, monkeypatch):
+    def process(pid):
+        raise psutil.NoSuchProcess(pid)
+
+    monkeypatch.setattr(psutil, "Process", process)
+    assert not data.pg_is_local_access()
 
 
 def test_pg_get_server_information(data):
