@@ -118,6 +118,9 @@ def limit(func: Callable[..., Iterable[str]]) -> Callable[..., None]:
         signature = inspect.signature(func)
         if "width" in signature.parameters:
             kwargs["width"] = width
+        if counter is not None and counter.value <= 0:
+            # Previous blocks already filled the screen.
+            return
         for line in func(term, *args, **kwargs):
             print(shorten(term, line, width) + term.clear_eol)
             if counter is not None and next(counter) == 1:
