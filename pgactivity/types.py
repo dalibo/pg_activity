@@ -1051,6 +1051,8 @@ class SelectableProcesses:
 
     Nothing focused at initialization:
     >>> w.focused
+    >>> w.copy_focused_query_to_clipboard()
+    'no focused process found'
 
     >>> w.focus_next()
     True
@@ -1225,7 +1227,8 @@ class SelectableProcesses:
 
     def copy_focused_query_to_clipboard(self) -> str:
         """Copy focused query to system clipboard using ANSI OSC 52 escape sequence."""
-        assert self.focused is not None
+        if self.focused is None:
+            return "no focused process found"
         for proc in self.items:
             if proc.pid == self.focused:
                 break
