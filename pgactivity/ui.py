@@ -242,9 +242,6 @@ def main(
 
             else:
                 if not ui.in_pause and not ui.interactive():
-                    if not options.dbsize and not skip_db_size:
-                        skip_db_size = True
-
                     server_information = data.pg_get_server_information(
                         prev_server_info=server_information,
                         using_rds=options.rds,
@@ -252,6 +249,13 @@ def main(
                         skip_tempfile=not options.tempfiles,
                         skip_walreceiver=not options.walreceiver,
                     )
+                    if not options.dbsize and not skip_db_size:
+                        # Size was requested once: the growth cannot be computed
+                        # as the previous value is missing or outdated.
+                        server_information = attr.evolve(
+                            server_information, size_evolution=0.0
+                        )
+                        skip_db_size = True
                     memory, swap, load = activities.mem_swap_load()
                     system_info = types.SystemInfo.default(
                         memory=memory, swap=swap, load=load
