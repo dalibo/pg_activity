@@ -407,6 +407,14 @@ class UI:
             transform=lambda v: str(round(v, 1)),
         )
         add_column(
+            Flag.MEMBYTES,
+            key="mem_bytes",
+            name="MEM",
+            min_width=7,
+            transform=utils.naturalsize,
+            justify="right",
+        )
+        add_column(
             Flag.MODE,
             key="mode",
             min_width=16,
@@ -1020,12 +1028,14 @@ class SystemProcess:
     write_delta: float
     io_wait: bool
     psutil_proc: psutil.Process | None
+    mem_bytes: int = 0
 
 
 @attr.s(auto_attribs=True, frozen=True, slots=True)
 class LocalRunningProcess(RunningProcess):
     cpu: float
     mem: float
+    mem_bytes: int
     read: float
     write: float
     io_wait: bool

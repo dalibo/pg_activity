@@ -24,6 +24,28 @@ from .types import (
 )
 
 
+def process_memory_bytes(psproc: psutil.Process) -> int:
+    """Absolute memory of a process, proportional set size when the platform
+    reports it and resident set size otherwise.
+
+    PSS counts shared pages once across the processes that share them. RSS
+    counts them in full for every process. Some platforms, and some
+    permission errors, only have RSS.
+    """
+    try:
+        full = psproc.memory_full_info()
+    except (psutil.AccessDenied, psutil.NoSuchProcess, AttributeError, NotImplementedError):
+        full = None
+    if full is not None:
+        pss = getattr(full, "pss", None)
+        if pss:
+            return int(pss)
+        rss = getattr(full, "rss", None)
+        if rss:
+            return int(rss)
+    return int(psproc.memory_info().rss)
+
+
 def sys_get_proc(pid: int) -> SystemProcess | None:
     """Return a SystemProcess instance matching given pid or None if access with psutil
     is not possible.
@@ -32,6 +54,7 @@ def sys_get_proc(pid: int) -> SystemProcess | None:
         psproc = psutil.Process(pid)
         meminfo = psproc.memory_info()
         mem_percent = psproc.memory_percent()
+        mem_bytes = process_memory_bytes(psproc)
         cpu_percent = psproc.cpu_percent(interval=0)
         cpu_times = psproc.cpu_times()
         io_counters = psproc.io_counters()
@@ -45,6 +68,7 @@ def sys_get_proc(pid: int) -> SystemProcess | None:
         io_write=IOCounter(io_counters.write_count, io_counters.write_bytes),
         io_time=time.time(),
         mem_percent=mem_percent,
+        mem_bytes=mem_bytes,
         cpu_percent=cpu_percent,
         cpu_times=cpu_times,
         read_delta=0,
@@ -85,10 +109,12 @@ def ps_complete(
         else:
             # Update old process with new information
             mem_percent = proc.mem_percent
+            mem_bytes = proc.mem_bytes
             cpu_percent = proc.cpu_percent
             if proc.psutil_proc is not None:
                 try:
                     mem_percent = proc.psutil_proc.memory_percent()
+                    mem_bytes = process_memory_bytes(proc.psutil_proc)
                     cpu_percent = proc.psutil_proc.cpu_percent(interval=0)
                 except (psutil.NoSuchProcess, psutil.AccessDenied):
                     pass
@@ -107,6 +133,7 @@ def ps_complete(
                 io_write=new_proc.io_write,
                 io_time=n_io_time,
                 mem_percent=mem_percent,
+                mem_bytes=mem_bytes,
                 cpu_percent=cpu_percent,
             )
 
@@ -121,6 +148,7 @@ def ps_complete(
                 pg_proc,
                 cpu=proc.cpu_percent,
                 mem=proc.mem_percent,
+                mem_bytes=proc.mem_bytes,
                 read=proc.read_delta,
                 write=proc.write_delta,
                 io_wait=proc.io_wait,
