@@ -107,9 +107,11 @@ def ellipsis(v: str, width: int) -> str:
     lv = len(v)
     if lv <= width:
         return v
-    assert width >= 5
-    wl = (width - 3) // 2
-    return v[: wl + 1] + "..." + v[-wl:]
+    if width < 5:
+        return v[:width]
+    right = (width - 3) // 2
+    left = width - 3 - right
+    return v[:left] + "..." + v[-right:]
 
 
 def get_duration(duration: float | None) -> float:

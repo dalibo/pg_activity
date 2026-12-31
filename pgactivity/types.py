@@ -379,13 +379,14 @@ class UI:
             min_width=6,
             sort_key=SortKey.cpu,
         )
+        database_width = config_values.get("database", UISection()).width or 16
         add_column(
             Flag.DATABASE,
             key="database",
             name="DATABASE(*)" if filters.dbname else "DATABASE",
             min_width=max_db_length,
             transform=functools.lru_cache(
-                lambda v: utils.ellipsis(v, width=16) if v else "",
+                lambda v: utils.ellipsis(v, width=database_width) if v else "",
             ),
             sort_key=None,
             default_color="bold_black",
